@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, override
 import sentry_sdk
 from loguru import logger
 from sentry_sdk.integrations.asyncio import AsyncioIntegration
+from sentry_sdk.integrations.loguru import LoguruIntegration
 
 if TYPE_CHECKING:
     from pydantic import SecretStr
@@ -68,9 +69,15 @@ def setup_sentry(sentry_dsn: SecretStr | None) -> None:
         logger.info("initializing sentry")
         sentry_sdk.init(
             dsn=sentry_dsn.get_secret_value(),
-            enable_logs=True,
             traces_sample_rate=1.0,
-            profiles_sample_rate=1.0,
+            profile_session_sample_rate=1.0,
             profile_lifecycle="trace",
-            integrations=[AsyncioIntegration()],
+            integrations=[
+                AsyncioIntegration(),
+                LoguruIntegration(
+                    breadcrumb_level=logging.DEBUG,
+                    level=logging.INFO,
+                    event_level=logging.ERROR,
+                ),
+            ],
         )
