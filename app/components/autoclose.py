@@ -31,9 +31,9 @@ class AutoClose(commands.Cog):
         failures: list[dc.Thread] = []
 
         open_posts = len(config().channels.help.threads)
-        with sentry_sdk.start_transaction(op="bot.scan", name="all of help_channel"):
+        with sentry_sdk.start_span(name="Scan all of help_channel"):
             for post in config().channels.help.threads:
-                with sentry_sdk.start_span(op="bot.scan", name="post"):
+                with sentry_sdk.start_span(name="post"):
                     if post.archived or not post_is_solved(post):
                         continue
                     if post.last_message_id is None:

@@ -94,7 +94,7 @@ class GhosttyBot(commands.Bot):
     async def load_extension(self, name: str, *, package: str | None = None) -> None:
         short_name = name.removeprefix("app.components.")
         logger.debug("loading extension {name}", name=short_name)
-        with sentry_sdk.start_span(op="bot.load_extension", name=short_name):
+        with sentry_sdk.start_span(name=short_name):
             await super().load_extension(name, package=package)
 
     async def _try_extension(
@@ -136,7 +136,7 @@ class GhosttyBot(commands.Bot):
 
     @override
     async def setup_hook(self) -> None:
-        with sentry_sdk.start_transaction(op="bot.setup", name="Initial load"):
+        with sentry_sdk.start_span(name="Bot initial load"):
             await self.bot_status.load_git_data()
             async with asyncio.TaskGroup() as group:
                 for extension in self.get_component_extension_names():
