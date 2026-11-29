@@ -303,14 +303,14 @@ def register_hooks(  # noqa: C901, PLR0915
 
     @webhook.event.pull_request_review_comment.created
     async def created(event: events.PullRequestReviewCommentCreated) -> None:
-        pr, content = event.pull_request, prettify_suggestions(event.comment)
-        if no_suggestions_present := content is None:
-            content = event.comment.body
-
         if event.sender.login == COPILOT_LOGIN:
             # Ignore, we don't need the spam.
             logger.info("Copilot review comment dropped")
             return
+
+        pr, content = event.pull_request, prettify_suggestions(event.comment)
+        if no_suggestions_present := content is None:
+            content = event.comment.body
 
         hunk = reduce_diff_hunk(event.comment.diff_hunk)
         hunk_can_fit = 500 - len(content) - len(hunk) - HUNK_CODEBLOCK_OVERHEAD >= 0
