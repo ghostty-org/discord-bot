@@ -40,6 +40,10 @@ class GitHubUser(BaseModel, frozen=True):
             icon_url="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
         )
 
+    @classmethod
+    def from_api(cls, obj: BaseModel) -> Self:
+        return cls(**obj.model_dump())
+
 
 class GitUser(NamedTuple):
     name: str

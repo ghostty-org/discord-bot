@@ -185,7 +185,7 @@ async def send_embed(  # noqa: PLR0913
         )
         content = copy.replace(content, body=body)
 
-    author = GitHubUser(**actor.model_dump())
+    author = GitHubUser.from_api(actor)
     embed = (
         dc
         .Embed(color=color and COLOR_PALETTE.get(color), **content.dict)

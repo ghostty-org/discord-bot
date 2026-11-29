@@ -58,14 +58,14 @@ class CommitCache:
         commit_summary = CommitSummary(
             sha=obj.sha,
             author=(
-                GitHubUser(**obj.author.model_dump())
+                GitHubUser.from_api(obj.author)
                 if obj.author
                 else GitUser(name=commit.author.name)
                 if commit.author and commit.author.name
                 else None
             ),
             committer=(
-                GitHubUser(**obj.committer.model_dump())
+                GitHubUser.from_api(obj.committer)
                 if obj.committer
                 else GitUser(name=commit.committer.name)
                 if commit.committer and commit.committer.name

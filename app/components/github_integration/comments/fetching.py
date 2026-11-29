@@ -333,7 +333,7 @@ comment_cache = CommentCache(minutes=30)
 
 
 def _make_author(user: BaseModel | None) -> GitHubUser:
-    return GitHubUser(**user.model_dump()) if user else GitHubUser.default()
+    return GitHubUser.from_api(user) if user else GitHubUser.default()
 
 
 def _make_reactions(rollup: ReactionRollup | Missing[ReactionRollup]) -> Reactions:

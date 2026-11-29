@@ -288,7 +288,7 @@ def register_hooks(  # noqa: C901, PLR0915
             "draft" if pr.draft else "merged" if pr.merged_at else pr.state
         )
         review_author = (
-            GitHubUser(**event.review.user.model_dump())
+            GitHubUser.from_api(event.review.user)
             if event.review.user
             else GitHubUser.default()
         )

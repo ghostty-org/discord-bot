@@ -82,7 +82,7 @@ def _parse_reviewer(event: ReviewRequestsModified) -> Reviewer | None:
     if hasattr(event_dyn, "requested_team"):
         return GitHubTeam(name=event_dyn.requested_team.name)
     if requested_reviewer := getattr(event_dyn, "requested_reviewer", None):
-        return GitHubUser(**requested_reviewer.model_dump())
+        return GitHubUser.from_api(requested_reviewer)
     return None
 
 
