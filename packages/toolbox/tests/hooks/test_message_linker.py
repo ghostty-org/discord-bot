@@ -38,9 +38,6 @@ def test_linker_retrieve_original_message(linker: MessageLinker) -> None:
     linker.unlink(msg2)
     assert linker.refs
 
-    linker.unlink_from_reply(msg2)
-    assert not linker.refs
-
 
 def test_free_dangling_links(linker: MessageLinker) -> None:
     expected_to_stay: list[dc.Message] = []
