@@ -649,29 +649,3 @@ def test_subtext_format(  # noqa: PLR0917
     subtext.move_hint = move_hint
 
     assert subtext.format() == expected
-
-
-@pytest.mark.parametrize(
-    ("reactions", "skipped", "poll_error", "expected"),
-    [
-        ("", "", "", ""),
-        ("👍 ×5", "", "", "-# 👍 ×5"),
-        ("", "Skipped 1 large attachment", "", "-# Skipped 1 large attachment"),
-        ("", "", "Unable to attach closed poll", "-# Unable to attach closed poll"),
-        (
-            "👍 ×5",
-            "Skipped 1 large attachment",
-            "Unable to attach closed poll",
-            "-# 👍 ×5\n-# Skipped 1 large attachment\n-# Unable to attach closed poll",
-        ),
-    ],
-)
-def test_subtext_format_simple(
-    reactions: str, skipped: str, poll_error: str, expected: str
-) -> None:
-    subtext = object.__new__(Subtext)
-    subtext.reactions = reactions
-    subtext.skipped = skipped
-    subtext.poll_error = poll_error
-
-    assert subtext.format_simple() == expected

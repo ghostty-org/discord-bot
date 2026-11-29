@@ -89,9 +89,6 @@ class Subtext:
         )
         return self._sub_join(self.reactions, " • ".join(filter(None, context)))
 
-    def format_simple(self) -> str:
-        return self._sub_join(self.reactions, self.skipped, self.poll_error)
-
     @staticmethod
     def _sub_join(*strs: str) -> str:
         return "\n".join(f"-# {s}" for s in strs if s)
