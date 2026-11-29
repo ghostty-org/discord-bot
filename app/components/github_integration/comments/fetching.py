@@ -313,16 +313,7 @@ class CommentCache(TTLCache[tuple[EntityGist, str, int], Comment]):
     @override
     async def fetch(self, key: tuple[EntityGist, str, int]) -> None:
         entity_gist, event_type, event_no = key
-        coro = {
-            "discussioncomment-": get_discussion_comment,
-            "issuecomment-": _get_issue_comment,
-            "pullrequestreview-": _get_pr_review,
-            "discussion_r": _get_pr_review_comment,
-            "event-": _get_event,
-            "discussion-": _get_entity_starter,
-            "issue-": _get_entity_starter,
-        }.get(event_type)
-        if coro is None:
+        if (coro := COMMENT_FETCH_COROS.get(event_type)) is None:
             return
         with suppress(RequestFailed):
             if result := await coro(entity_gist, event_no):
@@ -500,3 +491,14 @@ async def get_comments(message: dc.Message) -> AsyncGenerator[Comment]:
         if comment and comment not in found_comments:
             found_comments.add(comment)
             yield comment
+
+
+COMMENT_FETCH_COROS = frozendict({
+    "discussioncomment-": get_discussion_comment,
+    "issuecomment-": _get_issue_comment,
+    "pullrequestreview-": _get_pr_review,
+    "discussion_r": _get_pr_review_comment,
+    "event-": _get_event,
+    "discussion-": _get_entity_starter,
+    "issue-": _get_entity_starter,
+})
