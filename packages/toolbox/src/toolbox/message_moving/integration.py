@@ -1,7 +1,6 @@
 import asyncio
 import datetime as dt
 from functools import partial
-from typing import Literal, overload
 
 import discord as dc
 
@@ -43,32 +42,6 @@ async def get_or_create_webhook(
     return await channel.create_webhook(name=name)
 
 
-@overload
-async def move_message(
-    client: dc.Client,
-    webhook: dc.Webhook,
-    message: dc.Message,
-    executor: dc.Member | None = None,
-    *,
-    thread: dc.abc.Snowflake = dc.utils.MISSING,
-    thread_name: str = dc.utils.MISSING,
-    include_move_marks: Literal[True] = True,
-) -> MovedMessage: ...
-
-
-@overload
-async def move_message(
-    client: dc.Client,
-    webhook: dc.Webhook,
-    message: dc.Message,
-    executor: dc.Member | None = None,
-    *,
-    thread: dc.abc.Snowflake = dc.utils.MISSING,
-    thread_name: str = dc.utils.MISSING,
-    include_move_marks: Literal[False] = False,
-) -> dc.WebhookMessage: ...
-
-
 async def move_message(  # noqa: PLR0913
     client: dc.Client,
     webhook: dc.Webhook,
@@ -77,8 +50,7 @@ async def move_message(  # noqa: PLR0913
     *,
     thread: dc.abc.Snowflake = dc.utils.MISSING,
     thread_name: str = dc.utils.MISSING,
-    include_move_marks: bool = True,
-) -> MovedMessage | dc.WebhookMessage:
+) -> MovedMessage:
     """
     WARNING: it is the caller's responsibility to check message_can_be_moved() and to
     display an informative error message.
@@ -117,7 +89,7 @@ async def move_message(  # noqa: PLR0913
     else:
         poll = message.poll
 
-    if include_move_marks and isinstance(
+    if isinstance(
         moved_message := await MovedMessage.from_message(message), MovedMessage
     ):
         # Append the new move mark to the existing subtext.
@@ -127,7 +99,7 @@ async def move_message(  # noqa: PLR0913
     else:
         # The if expression skips the poll ended message if there was no poll.
         s = Subtext(msg_data, executor, poll if message.poll is not None else None)
-        subtext = s.format() if include_move_marks else s.format_simple()
+        subtext = s.format()
 
     content, file = format_or_file(
         format_interaction(message),
@@ -168,4 +140,4 @@ async def move_message(  # noqa: PLR0913
     author = message.author if isinstance(message.author, dc.Member) else None
     # This never throws as the subtext has the author present if including move marks
     # (see above).
-    return MovedMessage(msg, author=author) if include_move_marks else msg
+    return MovedMessage(msg, author=author)
