@@ -136,7 +136,7 @@ def register_hooks(webhook: Monalisten, vouch_queue: VouchQueue) -> None:
     async def answered(event: events.DiscussionAnswered) -> None:
         discussion = event.discussion
         if answering_user := event.answer.user:
-            gh_user = GitHubUser(**answering_user.model_dump())
+            gh_user = GitHubUser.from_api(answering_user)
             body = f"-# Answer by {gh_user.format()}"
         else:
             body = None

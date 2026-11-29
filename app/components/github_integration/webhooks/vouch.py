@@ -87,7 +87,7 @@ def register_vouch_command(
     command: VouchKind,
     event: events.IssueCommentCreated | events.DiscussionCommentCreated,
     footer: Footer,
-) -> bool:
+) -> None:
     number = (
         event.issue.number
         if isinstance(event, events.IssueCommentCreated)
@@ -102,7 +102,7 @@ def register_vouch_command(
             assoc=author_association,
             entity_id=number,
         )
-        return False
+        return
 
     logger.info(
         "registered vouch system command from @{user} in #{entity_id}",
@@ -112,7 +112,6 @@ def register_vouch_command(
     vouch_queue[event.comment.id] = VouchQueueEntry(
         command, event.sender, footer, time.monotonic()
     )
-    return True
 
 
 def extract_vouch_details(body: str | None) -> tuple[str, int, int, str] | None:

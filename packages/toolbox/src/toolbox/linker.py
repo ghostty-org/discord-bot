@@ -90,10 +90,6 @@ class MessageLinker:
             (msg for msg, reply_ in self._refs.items() if reply == reply_), None
         )
 
-    def unlink_from_reply(self, reply: dc.Message) -> None:
-        if (original_message := self.get_original_message(reply)) is not None:
-            self.unlink(original_message)
-
     def is_expired(self, message: dc.Message) -> bool:
         return message.created_at < self.expiry_threshold
 
