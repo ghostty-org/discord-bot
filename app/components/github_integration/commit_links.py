@@ -53,8 +53,7 @@ class CommitActions(ItemActions):
 class CommitLinks(commands.Cog):
     def __init__(self, bot: GhosttyBot) -> None:
         self.bot = bot
-        self.linker = MessageLinker()
-        CommitActions.linker = MessageLinker()
+        self.linker = CommitActions.linker = MessageLinker()
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
