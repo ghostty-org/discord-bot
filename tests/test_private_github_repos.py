@@ -1,14 +1,19 @@
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock
 
 import discord as dc
 import pytest
 
 from app.bot import GhosttyBot
 from app.components.github_integration import repositories
-from app.components.github_integration.code_links import CodeLinks, ContentCache
+from app.components.github_integration.code_links import (
+    CodeLinks,
+    ContentCache,
+    content_cache_var,
+)
 from app.components.github_integration.comments.fetching import (
     COMMENT_PATTERN,
-    comment_cache,
+    CommentCache,
+    comment_cache_var,
     get_comments,
 )
 from app.components.github_integration.commit_links import (
@@ -64,13 +69,14 @@ def test_public_repos_do_not_require_privilege() -> None:
 async def test_private_code_links_are_filtered_before_fetching() -> None:
     mock_repo_access(privileged=False)
 
+    content_cache = Mock(ContentCache, get=AsyncMock(return_value="secret"))
+    content_cache_var.set(content_cache)
     code_links = CodeLinks(Mock(GhosttyBot))
-    code_links.cache = Mock(ContentCache, get=AsyncMock(return_value="secret"))
     code_message = make_message(
         "https://github.com/ghostty-org/meta/blob/main/private.py#L1"
     )
     assert [snippet async for snippet in code_links.get_snippets(code_message)] == []
-    code_links.cache.get.assert_not_awaited()
+    content_cache.get.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -79,13 +85,13 @@ async def test_private_event_links_are_filtered_before_fetching(anchor: str) -> 
     mock_repo_access(privileged=False)
 
     comment_get = AsyncMock()
-    with patch.object(comment_cache, "get", comment_get):
-        comment_message = make_message(
-            f"https://github.com/ghostty-org/meta/issues/12#{anchor}"
-        )
-        assert COMMENT_PATTERN.search(comment_message.content)
-        assert [comment async for comment in get_comments(comment_message)] == []
-        comment_get.assert_not_awaited()
+    comment_cache_var.set(Mock(CommentCache, get=comment_get))
+    comment_message = make_message(
+        f"https://github.com/ghostty-org/meta/issues/12#{anchor}"
+    )
+    assert COMMENT_PATTERN.search(comment_message.content)
+    assert [comment async for comment in get_comments(comment_message)] == []
+    comment_get.assert_not_awaited()
 
 
 @pytest.mark.anyio

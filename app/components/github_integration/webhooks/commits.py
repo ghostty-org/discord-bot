@@ -26,7 +26,7 @@ def register_hooks(webhook: Monalisten) -> None:
         )
 
         owner, _, repo_name = event.repository.full_name.partition("/")
-        if commit_summary := await commit_cache.get(
+        if commit_summary := await commit_cache().get(
             CommitKey(owner, repo_name, full_sha)
         ):
             commit_title = commit_summary.message.splitlines()[0]
