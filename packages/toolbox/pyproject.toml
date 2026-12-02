@@ -13,7 +13,7 @@ dev = [
   "pytest>=9.0.2",
   "hypothesis>=6.148.9",
   "anyio>=4.12.0",
-  "ty>=0.0.103",
+  "ty>=1.0.0",
 ]
 
 [build-system]
