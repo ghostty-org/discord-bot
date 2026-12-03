@@ -3,6 +3,7 @@ import re
 import string
 import urllib.parse
 from contextlib import suppress
+from contextvars import ContextVar
 from io import BytesIO
 from pathlib import Path
 from textwrap import dedent
@@ -71,6 +72,10 @@ class ContentCache(TTLCache[SnippetPath, str]):
             self[key] = resp.text
 
 
+content_cache_var = ContextVar[ContentCache]("content_cache")
+content_cache = content_cache_var.get
+
+
 @final
 class CodeLinkActions(ItemActions):
     action_singular = "linked this code snippet"
@@ -83,7 +88,6 @@ class CodeLinks(commands.Cog):
         self.bot = bot
         self.linker = MessageLinker()
         CodeLinkActions.linker = self.linker
-        self.cache = ContentCache(minutes=30)
 
     async def get_snippets(self, message: dc.Message) -> AsyncGenerator[Snippet]:
         for match in CODE_LINK_PATTERN.finditer(message.content):
@@ -100,7 +104,7 @@ class CodeLinks(commands.Cog):
                 int(range_end) if range_end else range_start,
             )
 
-            if not (snippet := await self.cache.get(snippet_path)):
+            if not (snippet := await content_cache().get(snippet_path)):
                 continue
             selected_lines = "\n".join(snippet.splitlines()[content_range])
             lang = snippet_path.path.rpartition(".")[2]

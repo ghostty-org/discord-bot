@@ -1,6 +1,7 @@
 import asyncio
 import datetime as dt
 import re
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, NamedTuple, final, override
 
 import discord as dc
@@ -71,6 +72,10 @@ class XKCDMentionCache(TTLCache[int, XKCDResult]):
         raise AssertionError(msg)
 
 
+xkcd_mention_cache_var = ContextVar[XKCDMentionCache]("xkcd_mention_cache")
+xkcd_mention_cache = xkcd_mention_cache_var.get
+
+
 @final
 class XKCDActions(ItemActions):
     action_singular = "linked this xkcd comic"
@@ -83,7 +88,6 @@ class XKCDMentions(commands.Cog):
         self.bot = bot
         self.linker = MessageLinker()
         XKCDActions.linker = self.linker
-        self.cache = XKCDMentionCache(hours=12)
 
     @staticmethod
     def get_embed(xkcd: XKCDResult) -> dc.Embed:
@@ -129,7 +133,9 @@ class XKCDMentions(commands.Cog):
 
     async def process(self, message: dc.Message) -> ProcessedMessage:
         matches = dict.fromkeys(m[1] for m in XKCD_REGEX.finditer(message.content))
-        xkcds = await asyncio.gather(*(self.cache.get(int(m)) for m in matches))
+        xkcds = await asyncio.gather(
+            *(xkcd_mention_cache().get(int(m)) for m in matches)
+        )
         embeds = list(map(self.get_embed, xkcds))
         if len(embeds) > 10:
             omitted = dc.Embed(color=dc.Color.orange()).set_footer(

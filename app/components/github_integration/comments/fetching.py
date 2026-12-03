@@ -1,6 +1,7 @@
 import asyncio
 import re
 from contextlib import suppress
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast, final, override
 
 from githubkit.exception import RequestFailed
@@ -320,7 +321,8 @@ class CommentCache(TTLCache[tuple[EntityGist, str, int], Comment]):
                 self[key] = result
 
 
-comment_cache = CommentCache(minutes=30)
+comment_cache_var = ContextVar[CommentCache]("comment_cache")
+comment_cache = comment_cache_var.get
 
 
 def _make_author(user: BaseModel | None) -> GitHubUser:
@@ -345,7 +347,7 @@ async def _get_issue_comment(
     owner, repo, *_ = entity_gist
     comment_resp, entity = await asyncio.gather(
         gh().rest.issues.async_get_comment(owner, repo, comment_id),
-        entity_cache.get(entity_gist.cache_key),
+        entity_cache().get(entity_gist.cache_key),
     )
     comment = comment_resp.parsed_data
     return entity and Comment(
@@ -363,7 +365,7 @@ async def _get_pr_review(entity_gist: EntityGist, comment_id: int) -> Comment | 
     comment = (
         await gh().rest.pulls.async_get_review(*entity_gist[:3], comment_id)
     ).parsed_data
-    entity = await entity_cache.get(entity_gist.cache_key)
+    entity = await entity_cache().get(entity_gist.cache_key)
     return entity and Comment(
         author=_make_author(comment.user),
         body=comment.body,
@@ -386,7 +388,7 @@ async def _get_pr_review_comment(
     comment = (
         await gh().rest.pulls.async_get_review_comment(owner, repo, comment_id)
     ).parsed_data
-    entity = await entity_cache.get(entity_gist.cache_key)
+    entity = await entity_cache().get(entity_gist.cache_key)
     return entity and Comment(
         author=_make_author(comment.user),
         body=prettify_suggestions(comment) or comment.body,
@@ -404,7 +406,7 @@ async def _get_event(entity_gist: EntityGist, comment_id: int) -> Comment | None
     event = (
         await gh().rest.issues.async_get_event(owner, repo, comment_id)
     ).parsed_data
-    entity = await entity_cache.get(entity_gist.cache_key)
+    entity = await entity_cache().get(entity_gist.cache_key)
     if not entity:
         return None
     # Special-cased to handle requests for both users and teams. There are example links
@@ -468,7 +470,7 @@ async def _get_event(entity_gist: EntityGist, comment_id: int) -> Comment | None
 
 
 async def _get_entity_starter(entity_gist: EntityGist, _: int) -> Comment | None:
-    entity = await entity_cache.get(entity_gist.cache_key)
+    entity = await entity_cache().get(entity_gist.cache_key)
     return entity and Comment(
         author=entity.user,
         body=entity.body or "",
@@ -487,7 +489,7 @@ async def get_comments(message: dc.Message) -> AsyncGenerator[Comment]:
         if not can_link_repo(message, owner, repo):
             continue
         entity_gist = EntityGist(owner, repo, int(number), kind)
-        comment = await comment_cache.get((entity_gist, event, int(event_no)))
+        comment = await comment_cache().get((entity_gist, event, int(event_no)))
         if comment and comment not in found_comments:
             found_comments.add(comment)
             yield comment

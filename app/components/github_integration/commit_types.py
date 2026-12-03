@@ -1,4 +1,5 @@
 import copy
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, NamedTuple, final
 
 from githubkit.exception import RequestFailed
@@ -36,6 +37,9 @@ class CommitCache:
 
     def _filter_prefix(self, prefix: str) -> list[CommitKey]:
         return [key for key in self._cache if key.sha.startswith(prefix)]
+
+    def clear(self) -> None:
+        self._cache.clear()
 
     async def get(self, key: CommitKey) -> CommitSummary | None:
         match self._filter_prefix(key.sha):
@@ -84,4 +88,5 @@ class CommitCache:
         return commit_summary
 
 
-commit_cache = CommitCache()
+commit_cache_var = ContextVar[CommitCache]("commit_cache")
+commit_cache = commit_cache_var.get

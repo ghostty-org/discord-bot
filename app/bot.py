@@ -16,6 +16,21 @@ from githubkit import GitHub
 from loguru import logger
 
 from app import log
+from app.components.github_integration.code_links import ContentCache, content_cache_var
+from app.components.github_integration.comments.fetching import (
+    CommentCache,
+    comment_cache_var,
+)
+from app.components.github_integration.commit_types import CommitCache, commit_cache_var
+from app.components.github_integration.entities.cache import (
+    EntityCache,
+    entity_cache_var,
+)
+from app.components.github_integration.entities.resolution import (
+    OwnerCache,
+    owner_cache_var,
+)
+from app.components.xkcd_mentions import XKCDMentionCache, xkcd_mention_cache_var
 from app.config import Config, config, config_var, gh_var
 from app.status import BotStatus
 from toolbox.discord import pretty_print_account, try_dm
@@ -23,6 +38,8 @@ from toolbox.errors import handle_error, interaction_error_handler
 from toolbox.messages import REGULAR_MESSAGE_TYPES
 
 if TYPE_CHECKING:
+    from contextvars import Token
+
     from toolbox.discord import Account
 
 EmojiName = Literal[
@@ -47,6 +64,17 @@ emojis_var = ContextVar[MappingProxyType[EmojiName, dc.Emoji | Literal["❓"]]](
     "emojis", default=MappingProxyType(frozendict.fromkeys(_EMOJI_NAMES, "❓"))
 )
 emojis = emojis_var.get
+
+
+def set_caches() -> tuple[Token[Any], ...]:
+    return (
+        entity_cache_var.set(EntityCache(minutes=30)),
+        comment_cache_var.set(CommentCache(minutes=30)),
+        commit_cache_var.set(CommitCache()),
+        owner_cache_var.set(OwnerCache(hours=1)),
+        content_cache_var.set(ContentCache(minutes=30)),
+        xkcd_mention_cache_var.set(XKCDMentionCache(hours=12)),
+    )
 
 
 @final
@@ -79,12 +107,21 @@ class GhosttyBot(commands.Bot):
         # Thus, set the variable here and mutate its value in load_emojis.
         self._emojis_context_token = emojis_var.set(MappingProxyType(self._emojis))
         self.emojis_loaded = asyncio.Event()
+        # Caches are bot-owned so they survive cog reloads and are shared by every cog;
+        # cogs look them up through their ContextVar accessor.
+        self._cache_tokens = set_caches()
+
+    def clear_caches(self) -> None:
+        for token in self._cache_tokens:
+            token.var.get().clear()
 
     @override
     async def close(self) -> None:
         config_var.reset(self._config_context_token)
         gh_var.reset(self._gh_context_token)
         emojis_var.reset(self._emojis_context_token)
+        for token in self._cache_tokens:
+            token.var.reset(token)
 
     @override
     async def on_error(self, event_method: str, /, *args: Any, **kwargs: Any) -> None:

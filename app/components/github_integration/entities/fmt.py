@@ -133,7 +133,7 @@ def _format_mention(entity: Entity) -> str:
 async def extract_entities(message: dc.Message) -> list[Entity]:
     matches = list(dict.fromkeys([r async for r in resolve_entity_signatures(message)]))
     cache_hits = await asyncio.gather(
-        *map(entity_cache.get, matches), return_exceptions=True
+        *map(entity_cache().get, matches), return_exceptions=True
     )
     return [
         entity
