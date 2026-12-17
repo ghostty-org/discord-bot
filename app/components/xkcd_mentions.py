@@ -95,14 +95,18 @@ class XKCDMentions(commands.Cog):
                 embed = dc.Embed(title=xkcd.title, url=xkcd.url).set_footer(
                     text=f"{xkcd.alt}  •  {date:%B %-d, %Y}"
                 )
+                # Some comics like #3338 have an extremely long image, with
+                # a `social_preview` image that's used in the website's og:image
+                # instead.
+                image = (xkcd.extra_parts or {}).get("social_preview", xkcd.img)
                 # Some interactive comics have https://imgs.xkcd.com/comics/ as
                 # their image, which results in no image showing because that
                 # URL is not an image and also 403s. Check the extension
                 # instead of hardcoding that URL since there could be other
                 # comics with a different problematic image URL.
-                _, _, ext = xkcd.img.rpartition(".")
+                _, _, ext = image.rpartition(".")
                 if f".{ext}" in SUPPORTED_IMAGE_FORMATS:
-                    embed.set_image(url=xkcd.img)
+                    embed.set_image(url=image)
                 elif xkcd.transcript:
                     embed.description = xkcd.transcript
                 if xkcd.extra_parts:
