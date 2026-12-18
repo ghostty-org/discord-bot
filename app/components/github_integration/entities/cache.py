@@ -1,4 +1,5 @@
 from contextlib import suppress
+from contextvars import ContextVar
 from typing import final, override
 
 from githubkit.exception import RequestFailed
@@ -85,4 +86,5 @@ class EntityCache(TTLCache[tuple[EntitySignature, str | None], Entity]):
         return value
 
 
-entity_cache = EntityCache(minutes=30)
+entity_cache_var = ContextVar[EntityCache]("entity_cache")
+entity_cache = entity_cache_var.get

@@ -23,6 +23,9 @@ class TTLCache[KT, VT](ABC):
     def __setitem__(self, key: KT, value: VT) -> None:
         self._cache[key] = (dt.datetime.now(tz=dt.UTC), value)
 
+    def clear(self) -> None:
+        self._cache.clear()
+
     @abstractmethod
     async def fetch(self, key: KT) -> None:
         pass

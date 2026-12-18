@@ -6,7 +6,7 @@ from discord.app_commands import Choice  # noqa: TC002
 from discord.ext import commands
 from loguru import logger
 
-from app.config import config
+from app.config import config, ensure_ghostty_mod
 from toolbox.discord import generate_autocomplete, pretty_print_account
 
 if TYPE_CHECKING:
@@ -55,11 +55,7 @@ class Developer(commands.Cog):
     # Hide interaction from non-mods
     @dc.app_commands.default_permissions(ban_members=True)
     async def status(self, interaction: dc.Interaction) -> None:
-        # The client-side check with `default_permissions` isn't guaranteed to work.
-        if not config().is_ghostty_mod(interaction.user):
-            await interaction.response.send_message(
-                "Only mods can use this command.", ephemeral=True
-            )
+        if not await ensure_ghostty_mod(interaction):
             return
         await interaction.response.send_message(
             await self.bot.bot_status.status_message(), ephemeral=True
@@ -73,11 +69,7 @@ class Developer(commands.Cog):
     async def reload(
         self, interaction: dc.Interaction, extension: str | None = None
     ) -> None:
-        # The client-side check with `default_permissions` isn't guaranteed to work.
-        if not config().is_ghostty_mod(interaction.user):
-            await interaction.response.send_message(
-                "Only mods can use this command.", ephemeral=True
-            )
+        if not await ensure_ghostty_mod(interaction):
             return
 
         if extension:
@@ -119,17 +111,23 @@ class Developer(commands.Cog):
 
         await interaction.followup.send(reload_message, ephemeral=True)
 
+    @dc.app_commands.command(name="clear-caches", description="Clear all bot caches.")
+    @dc.app_commands.guild_only()
+    # Hide interaction from non-mods
+    @dc.app_commands.default_permissions(ban_members=True)
+    async def clear_caches(self, interaction: dc.Interaction) -> None:
+        if not await ensure_ghostty_mod(interaction):
+            return
+        self.bot.clear_caches()
+        await interaction.response.send_message("Cleared all caches.", ephemeral=True)
+
     @dc.app_commands.command(description="Unload bot extension.")
     @dc.app_commands.guild_only()
     # Hide interaction from non-mods
     @dc.app_commands.default_permissions(ban_members=True)
     @dc.app_commands.autocomplete(extension=existing_extension_autocomplete)
     async def unload(self, interaction: dc.Interaction, extension: str) -> None:
-        # The client-side check with `default_permissions` isn't guaranteed to work.
-        if not config().is_ghostty_mod(interaction.user):
-            await interaction.response.send_message(
-                "Only mods can use this command.", ephemeral=True
-            )
+        if not await ensure_ghostty_mod(interaction):
             return
         if not self.bot.is_valid_extension(extension):
             await interaction.response.send_message(
@@ -151,11 +149,7 @@ class Developer(commands.Cog):
     # Hide interaction from non-mods
     @dc.app_commands.default_permissions(ban_members=True)
     async def load(self, interaction: dc.Interaction, extension: str) -> None:
-        # The client-side check with `default_permissions` isn't guaranteed to work.
-        if not config().is_ghostty_mod(interaction.user):
-            await interaction.response.send_message(
-                "Only mods can use this command.", ephemeral=True
-            )
+        if not await ensure_ghostty_mod(interaction):
             return
         if not self.bot.is_valid_extension(extension):
             await interaction.response.send_message(

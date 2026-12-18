@@ -1,5 +1,6 @@
 import re
 from contextlib import suppress
+from contextvars import ContextVar
 from functools import reduce
 from typing import TYPE_CHECKING, final, override
 
@@ -35,7 +36,8 @@ class OwnerCache(TTLCache[str, str]):
             self[key] = await find_repo_owner(key)
 
 
-owner_cache = OwnerCache(hours=1)
+owner_cache_var = ContextVar[OwnerCache]("owner_cache")
+owner_cache = owner_cache_var.get
 
 
 def remove_codeblocks(content: str) -> str:
@@ -67,7 +69,7 @@ async def resolve_repo_signature(
             return "ghostty-org", REPO_ALIASES[repo]
         case None, repo:
             # Only a name provided
-            if repo_owner := await owner_cache.get(repo):
+            if repo_owner := await owner_cache().get(repo):
                 return repo_owner, repo
             return None
         case owner, None:

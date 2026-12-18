@@ -193,3 +193,14 @@ config_var = ContextVar[Config]("config")
 config = config_var.get
 gh_var = ContextVar[GitHub[TokenAuthStrategy]]("gh")
 gh = gh_var.get
+
+
+async def ensure_ghostty_mod(interaction: dc.Interaction) -> bool:
+    # The client-side check with `default_permissions` in app commands isn't guaranteed
+    # to work, so use this as an additional safeguard.
+    if config().is_ghostty_mod(interaction.user):
+        return True
+    await interaction.response.send_message(
+        "Only mods can use this command.", ephemeral=True
+    )
+    return False

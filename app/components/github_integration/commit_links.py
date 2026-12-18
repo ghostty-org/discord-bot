@@ -134,7 +134,7 @@ class CommitLinks(commands.Cog):
     async def process(self, message: dc.Message) -> ProcessedMessage:
         shas = dict.fromkeys(COMMIT_SHA_PATTERN.findall(message.content))
         shas = [r async for r in self.resolve_repo_signatures(message, shas)]
-        commit_summaries = await asyncio.gather(*(commit_cache.get(c) for c in shas))
+        commit_summaries = await asyncio.gather(*map(commit_cache().get, shas))
         valid_shas = list(filter(None, commit_summaries))
         content = "\n\n".join(map(self._format, valid_shas))
         return ProcessedMessage(item_count=len(valid_shas), content=content)

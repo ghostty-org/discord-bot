@@ -8,7 +8,7 @@ from discord.ext import commands
 from githubkit.exception import RequestFailed
 from loguru import logger
 
-from app.config import config, gh
+from app.config import ensure_ghostty_mod, gh
 from toolbox.discord import generate_autocomplete
 from toolbox.message_moving import get_or_create_webhook
 
@@ -110,11 +110,7 @@ class Docs(commands.Cog):
     # Hide interaction from non-mods
     @dc.app_commands.default_permissions(ban_members=True)
     async def refresh_docs(self, interaction: dc.Interaction) -> None:
-        # The client-side check with `default_permissions` isn't guaranteed to work.
-        if not config().is_ghostty_mod(interaction.user):
-            await interaction.response.send_message(
-                "Only mods can run this command", ephemeral=True
-            )
+        if not await ensure_ghostty_mod(interaction):
             return
         await interaction.response.defer(ephemeral=True, thinking=True)
         await self.refresh_sitemap()
