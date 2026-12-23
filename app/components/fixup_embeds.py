@@ -4,8 +4,9 @@ from typing import TYPE_CHECKING, final
 
 import discord as dc
 from discord.ext import commands
+from loguru import logger
 
-from toolbox.discord import suppress_embeds_after_delay
+from toolbox.discord import safe_edit, suppress_embeds_after_delay
 from toolbox.linker import (
     ItemActions,
     MessageLinker,
@@ -55,6 +56,7 @@ class FixupEmbeds(commands.Cog):
         self.bot = bot
         self.linker = MessageLinker()
         FixUpActions.linker = self.linker
+        self._pending_suppressions: dict[dc.Message, asyncio.Task[None]] = {}
 
     async def process(self, message: dc.Message) -> ProcessedMessage:
         matches: list[str | None] = []
@@ -91,8 +93,20 @@ class FixupEmbeds(commands.Cog):
         )
         self.linker.link(message, sent_message)
         async with asyncio.TaskGroup() as group:
-            group.create_task(suppress_embeds_after_delay(message))
+            suppression = group.create_task(suppress_embeds_after_delay(message))
+            self._pending_suppressions[message] = suppression
+            suppression.add_done_callback(
+                lambda _: self._pending_suppressions.pop(message, None)
+            )
             group.create_task(remove_view_after_delay(sent_message))
+
+    async def restore_embeds(self, message: dc.Message) -> None:
+        # Cancel a pending suppression so that it doesn't revert the restoration.
+        if (pending := self._pending_suppressions.pop(message, None)) is not None:
+            pending.cancel()
+        with safe_edit:
+            logger.debug("restoring embeds of {msg}", msg=message)
+            await message.edit(suppress=False)
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: dc.Message) -> None:
@@ -100,6 +114,7 @@ class FixupEmbeds(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message_edit(self, before: dc.Message, after: dc.Message) -> None:
+        was_suppressed = self.linker.get(before) is not None
         await self.linker.edit(
             before,
             after,
@@ -107,6 +122,8 @@ class FixupEmbeds(commands.Cog):
             interactor=self.reply_with_fixed_embeds,
             view_type=FixUpActions,
         )
+        if was_suppressed and (await self.process(after)).item_count == 0:
+            await self.restore_embeds(after)
 
 
 async def setup(bot: GhosttyBot) -> None:
