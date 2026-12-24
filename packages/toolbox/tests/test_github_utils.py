@@ -12,9 +12,9 @@ def test_format_diff_note(additions: int, deletions: int, changed_files: int) ->
     assume(changed_files and (additions or deletions))
     formatted = format_diff_note(additions, deletions, changed_files)
     assert formatted is not None
-    assert f"+{additions}" in formatted
-    assert f"-{deletions}" in formatted
-    assert str(changed_files) in formatted
+    assert f"+{additions:,}" in formatted
+    assert f"-{deletions:,}" in formatted
+    assert f"{changed_files:,}" in formatted
 
 
 def test_format_diff_note_unavailable() -> None:

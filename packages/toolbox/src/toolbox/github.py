@@ -20,7 +20,10 @@ __all__ = (
 def format_diff_note(additions: int, deletions: int, changed_files: int) -> str | None:
     if not (changed_files and (additions or deletions)):
         return None  # Diff size unavailable
-    return f"diff size: `+{additions}` `-{deletions}` ({changed_files} files changed)"
+    return (
+        f"diff size: `+{additions:,}` `-{deletions:,}`"
+        f" ({changed_files:,} files changed)"
+    )
 
 
 def prettify_suggestions(
