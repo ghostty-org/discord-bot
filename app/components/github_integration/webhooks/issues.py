@@ -177,6 +177,12 @@ def register_hooks(webhook: Monalisten, vouch_queue: VouchQueue) -> None:  # noq
 
     @webhook.event.issues.status_changed
     async def status_changed(event: events.IssuesStatusChanged) -> None:
+        if event.status.name == "Backlog" and event.changes.status.from_ is None:
+            logger.info("Ignoring newly created issue status change (Backlog)")
+            return
+        if event.status.name == "Done":
+            logger.info("Ignoring closed issue status change (Done)")
+            return
         issue = event.issue
         await send_embed(
             event.sender,
